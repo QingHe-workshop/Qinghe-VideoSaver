@@ -30,6 +30,7 @@ class ImageDownloader(
     suspend fun download(
         taskId: String,
         image: ImageItem,
+        platform: SourcePlatform = SourcePlatform.DOUYIN,
         onProgress: (Long, Long?) -> Unit = { _, _ -> },
     ): DownloadedImage {
         currentCoroutineContext().ensureActive()
@@ -43,7 +44,7 @@ class ImageDownloader(
                 attempt++
                 currentCoroutineContext().ensureActive()
                 try {
-                    return downloadOnce(taskId, image.index, url, onProgress)
+                    return downloadOnce(taskId, image.index, url, platform, onProgress)
                 } catch (e: UserFacingException) {
                     // HTTP rejection, HTML content or an invalid image is specific to this URL.
                     lastError = e
@@ -65,16 +66,21 @@ class ImageDownloader(
         taskId: String,
         imageIndex: Int,
         url: String,
+        platform: SourcePlatform,
         onProgress: (Long, Long?) -> Unit,
     ): DownloadedImage {
         val temp = tempFile(taskId, imageIndex)
-        val request = Request.Builder()
+        val requestBuilder = Request.Builder()
             .url(url)
-            .header("User-Agent", DouyinRepository.USER_AGENT)
-            .header("Referer", "https://www.douyin.com/")
+            .header("User-Agent", platform.userAgent)
+            .header("Referer", platform.referer)
             .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .header("Accept-Language", "zh-CN,zh;q=0.9")
             .header("Accept-Encoding", "identity")
-            .build()
+        if (platform == SourcePlatform.XIAOHONGSHU) {
+            requestBuilder.header("Origin", platform.referer.trimEnd('/'))
+        }
+        val request = requestBuilder.build()
         try {
             val response = tracker.execute(client, request)
             response.use { resp ->

@@ -19,6 +19,26 @@ enum class MediaType {
     IMAGES,
 }
 
+enum class SourcePlatform(
+    val displayName: String,
+    val albumFolder: String,
+    val referer: String,
+    val userAgent: String,
+) {
+    DOUYIN(
+        displayName = "抖音",
+        albumFolder = "Douyin",
+        referer = "https://www.douyin.com/",
+        userAgent = DouyinRepository.USER_AGENT,
+    ),
+    XIAOHONGSHU(
+        displayName = "小红书",
+        albumFolder = "Xiaohongshu",
+        referer = "https://www.xiaohongshu.com/",
+        userAgent = XiaohongshuRepository.USER_AGENT,
+    ),
+}
+
 /** An image in a gallery post. Index is the zero-based position in the original post. */
 data class ImageItem(
     val index: Int,
@@ -49,6 +69,7 @@ data class DownloadTask(
     val savedNames: List<String> = emptyList(),
     val completedItems: Int = 0,
     val totalItems: Int = 0,
+    val platform: SourcePlatform = SourcePlatform.DOUYIN,
 ) {
     val isActive: Boolean
         get() = status == TaskStatus.RESOLVING ||
@@ -67,6 +88,7 @@ data class VideoInfo(
     override val title: String,
     override val author: String,
     val sources: List<VideoSource>,
+    override val platform: SourcePlatform = SourcePlatform.DOUYIN,
 ) : PostInfo {
     val outputName: String
         get() {
@@ -82,6 +104,7 @@ sealed interface PostInfo {
     val title: String
     val author: String
     val baseName: String
+    val platform: SourcePlatform get() = SourcePlatform.DOUYIN
 }
 
 data class ImagePostInfo(
@@ -89,6 +112,7 @@ data class ImagePostInfo(
     override val title: String,
     override val author: String,
     val images: List<ImageItem>,
+    override val platform: SourcePlatform = SourcePlatform.DOUYIN,
 ) : PostInfo {
     override val baseName: String
         get() {

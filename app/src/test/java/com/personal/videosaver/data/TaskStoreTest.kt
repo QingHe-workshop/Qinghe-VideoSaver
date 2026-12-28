@@ -146,8 +146,33 @@ class TaskStoreTest {
         assertEquals(TaskStatus.QUEUED, task.status)
         assertEquals(MediaType.UNKNOWN, task.mediaType)
         assertEquals(0L, task.createdAt)
+        assertEquals(SourcePlatform.DOUYIN, task.platform)
         assertTrue(task.images.isEmpty())
         assertTrue(task.selectedImageIndices.isEmpty())
+    }
+
+    @Test
+    fun savesAndRestoresXiaohongshuPlatform() {
+        val store = TaskStore(temp.newFile("queue-xhs.json"))
+        val xhsId = "64a1b2c3d4e5f60718293a4b"
+        val task = DownloadTask(
+            id = "task-xhs",
+            rawInput = "https://www.xiaohongshu.com/explore/$xhsId",
+            videoId = xhsId,
+            title = "小红书图集",
+            author = "作者",
+            status = TaskStatus.QUEUED,
+            mediaType = MediaType.IMAGES,
+            images = listOf(ImageItem(0, listOf("https://sns-img-qc.xhscdn.com/file"))),
+            selectedImageIndices = setOf(0),
+            platform = SourcePlatform.XIAOHONGSHU,
+        )
+
+        store.save(listOf(task))
+
+        val loaded = store.load().single()
+        assertEquals(SourcePlatform.XIAOHONGSHU, loaded.platform)
+        assertEquals(task, loaded)
     }
 
     @Test

@@ -59,7 +59,7 @@ class MediaDownloader(
         for (source in info.sources.take(MAX_SOURCE_COUNT)) {
             currentCoroutineContext().ensureActive()
             try {
-                downloadFromSource(info.videoId, source.url, part, metaFile, onProgress)
+                downloadFromSource(info.videoId, source.url, info.platform, part, metaFile, onProgress)
                 if (!isLikelyMp4(part)) {
                     deletePair(part, metaFile)
                     lastError = UserFacingException("下载到的内容不是有效的视频文件，请稍后重试")
@@ -85,6 +85,7 @@ class MediaDownloader(
     private suspend fun downloadFromSource(
         videoId: String,
         url: String,
+        platform: SourcePlatform,
         part: File,
         metaFile: File,
         onProgress: (Long, Long?) -> Unit,
@@ -93,7 +94,7 @@ class MediaDownloader(
         for (attempt in 1..MAX_ATTEMPTS_PER_SOURCE) {
             currentCoroutineContext().ensureActive()
             try {
-                downloadOnce(videoId, url, part, metaFile, onProgress)
+                downloadOnce(videoId, url, platform, part, metaFile, onProgress)
                 return
             } catch (restart: RestartDownloadException) {
                 deletePair(part, metaFile)
@@ -111,6 +112,7 @@ class MediaDownloader(
     private suspend fun downloadOnce(
         videoId: String,
         url: String,
+        platform: SourcePlatform,
         part: File,
         metaFile: File,
         onProgress: (Long, Long?) -> Unit,
@@ -137,9 +139,14 @@ class MediaDownloader(
 
         val builder = Request.Builder()
             .url(url)
-            .header("User-Agent", DouyinRepository.USER_AGENT)
+            .header("User-Agent", platform.userAgent)
             .header("Accept", "video/mp4,video/*;q=0.9,application/octet-stream;q=0.8,*/*;q=0.5")
+            .header("Accept-Language", "zh-CN,zh;q=0.9")
             .header("Accept-Encoding", "identity")
+        if (platform == SourcePlatform.XIAOHONGSHU) {
+            builder.header("Referer", platform.referer)
+            builder.header("Origin", platform.referer.trimEnd('/'))
+        }
         if (resuming) {
             builder.header("Range", "bytes=$existing-")
             builder.header("If-Range", chooseValidator(meta!!))

@@ -70,6 +70,25 @@ class ImageDownloaderTest {
     }
 
     @Test
+    fun xiaohongshuDownloadUsesXiaohongshuHeaders() = runBlocking {
+        val bytes = jpegBytes()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "image/jpeg")
+                .setBody(Buffer().write(bytes)),
+        )
+        val item = ImageItem(0, listOf(server.url("/xhs.jpg").toString()))
+
+        downloader.download("task-xhs", item, SourcePlatform.XIAOHONGSHU)
+
+        val request = server.takeRequest()
+        assertEquals("https://www.xiaohongshu.com/", request.getHeader("Referer"))
+        assertEquals(SourcePlatform.XIAOHONGSHU.userAgent, request.getHeader("User-Agent"))
+        assertEquals("https://www.xiaohongshu.com", request.getHeader("Origin"))
+    }
+
+    @Test
     fun htmlChallengeFallsBackToNextCleanCandidate() = runBlocking {
         val bytes = pngBytes()
         server.enqueue(

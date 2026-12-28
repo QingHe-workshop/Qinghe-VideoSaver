@@ -10,7 +10,7 @@
   <a href="https://github.com/fengshaw1/VideoSaver/releases">所有版本</a>
 </p>
 
-复制抖音分享链接或整段文案，批量保存公开视频，或从图文作品中逐张挑选照片。应用使用 Kotlin、Jetpack Compose 和 Material 3 开发，支持 Android 10 及以上版本，无需登录。
+复制抖音或小红书分享链接/整段文案，批量保存公开视频，或从图文作品中逐张挑选照片。应用使用 Kotlin、Jetpack Compose 和 Material 3 开发，支持 Android 10 及以上版本，无需登录。
 
 > [!IMPORTANT]
 > **已安装 v1.2.0 的用户可直接升级到 v1.2.1，无需卸载。** 应用更名为「青禾视频下载助手」，签名和包名保持不变，下载队列和选图记录会保留。
@@ -29,13 +29,13 @@
 2. 打开 APK。若系统询问，允许当前浏览器或文件管理器安装此应用，然后确认安装。
 3. 打开「青禾视频下载助手」。新版采用双叶图标和青绿色界面，随系统切换浅色与深色。
 
-此版本的 `versionCode` 为 9，使用本机 Android 调试密钥签名，供个人侧载。APK 的 SHA-256 为 `1955d91527486b6e38a3e7feecb6d4efcdb235559097759a3e50d922c74f9551`。
+当前源码版本为 `1.3.0`（`versionCode` 为 10），支持抖音和小红书解析，可通过本地签名或 GitHub Actions 构建。此前公开的 `v1.2.1`（`versionCode` 为 9）APK 的 SHA-256 为 `1955d91527486b6e38a3e7feecb6d4efcdb235559097759a3e50d922c74f9551`。
 
 ## 使用
 
-1. 在抖音复制一条或多条分享链接，也可以在系统分享菜单中选择「青禾视频下载助手」。
-2. 粘贴或检查分享过来的文字，点「开始下载」。视频会自动保存到 `Movies/Douyin/`。
-3. 图文作品会先显示缩略图。图片默认全选，轻点缩略图可切换勾选状态。点「保存所选」后，在 `Pictures/Douyin/` 查看照片。
+1. 在抖音或小红书复制一条或多条分享链接，也可以在系统分享菜单中选择「青禾视频下载助手」。
+2. 粘贴或检查分享过来的文字，点「开始下载」。视频会自动保存到 `Movies/Douyin/`（抖音）或 `Movies/Xiaohongshu/`（小红书）。
+3. 图文作品会先显示缩略图。图片默认全选，轻点缩略图可切换勾选状态。点「保存所选」后，在 `Pictures/Douyin/` 或 `Pictures/Xiaohongshu/` 查看照片。
 4. 下载期间请保持应用在前台。有任务正在处理时，屏幕会保持点亮。
 
 ### 下载队列
@@ -48,7 +48,7 @@
 ## 隐私与使用范围
 
 - 应用只申请 `INTERNET` 权限，通过 MediaStore 写入相册，无需整个相册的访问权限。无广告、账号、自建服务端或第三方统计。应用已禁用系统备份，队列可能包含标题、作者和有时效的媒体地址。
-- 本项目是非官方工具。仅保存你有权使用的公开作品，遵守平台规则和版权要求。应用依赖公开分享页的 `_ROUTER_DATA`。页面改版、作品删除或访问限制可能导致解析失败。清晰度和水印以源站返回的媒体为准。
+- 本项目是非官方工具。仅保存你有权使用的公开作品，遵守平台规则和版权要求。抖音解析依赖公开分享页的 `_ROUTER_DATA`，小红书解析依赖笔记页的 `__INITIAL_STATE__`。页面改版、作品删除或访问限制可能导致解析失败。清晰度和水印以源站返回的媒体为准。
 - 图文只处理静态图片。纯文字作品和仅含实况视频的作品暂不支持。如果待选图片的地址过期，可移除该记录并重新粘贴分享链接。
 - 应用没有前台服务和通知栏进度，切到后台后系统可能暂停任务。媒体会先写入应用私有临时目录，校验后再复制到相册。请为临时文件和相册文件留出足够空间。
 
@@ -60,13 +60,18 @@
 .\gradlew.bat testDebugUnitTest testReleaseUnitTest lintDebug lintRelease assembleRelease
 ```
 
-输出文件为 `app/build/outputs/apk/release/app-release.apk`。Release 构建启用 R8 和资源压缩，使用构建机的 Android 调试密钥签名。自行构建的 APK 只有在签名相同且版本允许时才能覆盖安装。请妥善保留本机签名文件，避免将私钥提交到仓库。
+输出文件为 `app/build/outputs/apk/release/app-release.apk`。Release 构建启用 R8 和资源压缩。优先读取根目录 `keystore.properties`（或 `VIDEOSAVER_*` 环境变量）中的签名配置；若未配置则回退到构建机的 Android 调试密钥。自行构建的 APK 只有在签名相同且版本允许时才能覆盖安装。请妥善保留本机签名文件，避免将私钥提交到仓库。
+
+### 签名同步
+
+仓库已配置 `.github/workflows/android-release.yml`，可在 Actions 页面手动运行或推送 `v*` 标签构建签名 APK，并从 Artifact 下载。签名密钥和密码通过 GitHub Actions Secrets 同步；本地则通过密码管理器或加密渠道同步被忽略的 `signing/videosaver-release.jks` 和 `keystore.properties`。详细步骤、基准证书 SHA-256 与安全注意事项见 [docs/SIGNING.md](docs/SIGNING.md)。
 
 ### 解析、下载与测试
 
-`app/src/test` 下的 JVM 测试使用固定样本和本地 MockWebServer，不依赖抖音线上服务。
+`app/src/test` 下的 JVM 测试使用固定样本和本地 MockWebServer，不依赖抖音或小红书线上服务。
 
-- 提取分享链接和数字 ID，限制分享域名。解析器能处理 JSON 字符串中的花括号、引号和 `</script>`，支持 `videoInfoRes.item_list` 与直接的 `item_list`。
+- 统一解析抖音/小红书分享链接和作品 ID，限制分享域名。抖音解析器能处理 JSON 字符串中的花括号、引号和 `</script>`，支持 `videoInfoRes.item_list` 与直接的 `item_list`。
+- 小红书解析器提取 `__INITIAL_STATE__`，兼容 `noteDetailMap`、`data.items[].note_card` 和 `feed.undertakeNote.items[].noteCard`，解析图文、视频和图片 `fileId`；图片优先使用 `sns-img-qc.xhscdn.com` 的 1920 JPG 地址并保留 `ci.xiaohongshu.com` 等回退地址。
 - 识别 `images[].url_list`、`image_post_info.images`、`image_list` 等图集结构，结合 `aweme_type` 和视频字段判断作品类型，优先尝试原图和显示图。
 - 视频续传会校验 `206` 响应、分段起点和 ETag 或 Last-Modified。服务器忽略 Range、资源变化或断点失效时会重新下载，拒绝把 HTML 和 JSON 等非视频响应写入相册。
 - 图片逐张下载，单张上限为 96 MiB。通过文件头识别 JPEG、PNG、WebP、GIF、BMP、HEIC/HEIF 和 AVIF，实际预览能力取决于系统。
@@ -80,7 +85,9 @@ Android 源码位于 `app/src/main/java/com/personal/videosaver/`。
 |---|---|
 | `MainActivity.kt` | 系统栏、ACTION_SEND 分享文本接收 |
 | `AppViewModel.kt` | 任务队列、选图、取消、重试和相册保存 |
-| `data/DouyinParser.kt`、`data/DouyinRepository.kt` | 公开分享页请求、短链校验、作品解析 |
+| `data/ShareParser.kt` | 抖音/小红书输入统一分发 |
+| `data/DouyinParser.kt`、`data/DouyinRepository.kt` | 抖音公开分享页请求、短链校验、作品解析 |
+| `data/XiaohongshuParser.kt`、`data/XiaohongshuRepository.kt` | 小红书笔记页请求、SSR 解析和图片地址处理 |
 | `data/MediaDownloader.kt`、`data/ImageDownloader.kt` | 分段续传、候选回退、媒体类型检查 |
 | `data/TaskStore.kt`、`data/MediaStorePublisher.kt` | 队列持久化和系统相册写入 |
 | `ui/AppScreen.kt`、`ui/Theme.kt` | 首页、任务卡片、选图、弹窗和明暗配色 |

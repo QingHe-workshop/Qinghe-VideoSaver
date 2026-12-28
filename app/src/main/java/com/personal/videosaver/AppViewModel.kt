@@ -15,11 +15,15 @@ import com.personal.videosaver.data.MediaType
 import com.personal.videosaver.data.PostInfo
 import com.personal.videosaver.data.PublishResult
 import com.personal.videosaver.data.QueueOrder
+import com.personal.videosaver.data.ShareParser
+import com.personal.videosaver.data.SourcePlatform
 import com.personal.videosaver.data.TaskRecovery
 import com.personal.videosaver.data.TaskStatus
 import com.personal.videosaver.data.TaskStore
 import com.personal.videosaver.data.UserFacingException
 import com.personal.videosaver.data.VideoInfo
+import com.personal.videosaver.data.XiaohongshuParser
+import com.personal.videosaver.data.XiaohongshuRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +62,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         .writeTimeout(35, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
-    private val repository = DouyinRepository(client, tracker)
+    private val douyinRepository = DouyinRepository(client, tracker)
+    private val xiaohongshuRepository = XiaohongshuRepository(client, tracker)
     private val downloadDir = File(application.filesDir, "douyin-downloads")
     private val downloader = MediaDownloader(downloadDir, tracker, client)
     private val imageDownloadDir = File(application.filesDir, "douyin-images")
@@ -124,9 +129,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun enqueueInput() {
-        val parsed = DouyinParser.parseInputs(_input.value)
+        val parsed = ShareParser.parseInputs(_input.value)
         if (parsed.isEmpty()) {
-            _notice.value = "先把抖音分享文案、链接或视频 ID 粘贴到上面"
+            _notice.value = "先把抖音或小红书分享文案、链接或视频 ID 粘贴到上面"
             return
         }
         val existingActiveKeys = _tasks.value
@@ -149,7 +154,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         )
         for (item in parsed) {
             when (item) {
-                is DouyinParser.NormalizedUrl -> {
+                is ShareParser.NormalizedUrl -> {
                     if (!seenNow.add(item.url.trim().lowercase())) {
                         duplicateCount++
                         continue
@@ -157,10 +162,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     additions += DownloadTask(
                         id = UUID.randomUUID().toString(),
                         rawInput = item.url,
+                        platform = item.platform,
                         createdAt = newlyAddedBaseTime + additions.size,
                     )
                 }
-                is DouyinParser.NormalizedId -> {
+                is ShareParser.NormalizedId -> {
                     if (!seenNow.add(item.id.trim().lowercase())) {
                         duplicateCount++
                         continue
@@ -169,10 +175,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         id = UUID.randomUUID().toString(),
                         rawInput = item.id,
                         videoId = item.id,
+                        platform = item.platform,
                         createdAt = newlyAddedBaseTime + additions.size,
                     )
                 }
-                is DouyinParser.Invalid -> {
+                is ShareParser.Invalid -> {
                     invalidCount++
                     additions += DownloadTask(
                         id = UUID.randomUUID().toString(),
@@ -180,6 +187,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         status = TaskStatus.FAILED,
                         message = item.message,
                         retryable = false,
+                        platform = item.platform,
                         createdAt = newlyAddedBaseTime + additions.size,
                     )
                 }
@@ -374,7 +382,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }.firstOrNull { it.id == taskId } ?: return
         if (task.status != TaskStatus.RESOLVING) return
         try {
-            val parsed = DouyinParser.parseInputs(task.rawInput).firstOrNull()
+            val parsed = ShareParser.parseInputs(task.rawInput).firstOrNull()
                 ?: throw UserFacingException("无法识别这条输入")
             val info = infoCache[taskId] ?: (
                 if (task.mediaType == MediaType.IMAGES && task.images.isNotEmpty() && task.videoId != null) {
@@ -383,9 +391,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         title = task.title ?: "图片作品",
                         author = task.author.orEmpty(),
                         images = task.images,
+                        platform = task.platform,
                     )
                 } else {
-                    repository.fetchPost(parsed)
+                    fetchPost(parsed)
                 }
                 ).also { infoCache[taskId] = it }
 
@@ -401,6 +410,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                                 videoId = info.videoId,
                                 title = info.title,
                                 author = info.author,
+                                platform = info.platform,
                                 mediaType = MediaType.IMAGES,
                                 images = info.images,
                                 selectedImageIndices = allIndices,
@@ -437,6 +447,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun fetchPost(parsed: ShareParser.ShareInput): PostInfo = when (parsed) {
+        is ShareParser.NormalizedUrl -> when (parsed.platform) {
+            SourcePlatform.DOUYIN -> douyinRepository.fetchPost(
+                DouyinParser.NormalizedUrl(parsed.raw, parsed.url),
+            )
+            SourcePlatform.XIAOHONGSHU -> xiaohongshuRepository.fetchPost(
+                XiaohongshuParser.NormalizedUrl(parsed.raw, parsed.url),
+            )
+        }
+        is ShareParser.NormalizedId -> when (parsed.platform) {
+            SourcePlatform.DOUYIN -> douyinRepository.fetchPost(
+                DouyinParser.NormalizedId(parsed.raw, parsed.id),
+            )
+            SourcePlatform.XIAOHONGSHU -> xiaohongshuRepository.fetchPost(
+                XiaohongshuParser.NormalizedId(parsed.raw, parsed.id),
+            )
+        }
+        is ShareParser.Invalid -> throw UserFacingException(parsed.message)
+    }
+
     private suspend fun processVideoTask(taskId: String, info: VideoInfo) {
         val fileName = info.outputName
         updateTask(taskId) {
@@ -444,6 +474,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 videoId = info.videoId,
                 title = info.title,
                 author = info.author,
+                platform = info.platform,
                 mediaType = MediaType.VIDEO,
                 images = emptyList(),
                 selectedImageIndices = emptySet(),
@@ -452,7 +483,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 totalItems = 0,
             )
         }
-        if (publisher.findExistingVideo(fileName)) {
+        if (publisher.findExistingVideo(fileName, info.platform)) {
             cleanupLocal(info.videoId)
             updateTask(taskId) {
                 it.copy(
@@ -492,7 +523,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 message = null,
             )
         }
-        val result = publisher.publishVideoIfAbsent(file, fileName)
+        val result = publisher.publishVideoIfAbsent(file, fileName, info.platform)
         cleanupLocal(info.videoId)
         updateTask(taskId) {
             when (result) {
@@ -501,7 +532,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     savedName = fileName,
                     downloadedBytes = file.length(),
                     totalBytes = file.length(),
-                    message = "已保存到相册 Movies/Douyin",
+                    message = "已保存到相册 Movies/${info.platform.albumFolder}",
                 )
                 PublishResult.AlreadyExists -> it.copy(
                     status = TaskStatus.COMPLETED,
@@ -562,6 +593,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 videoId = info.videoId,
                 title = info.title,
                 author = info.author,
+                platform = info.platform,
                 mediaType = MediaType.IMAGES,
                 images = info.images,
                 savedName = null,
@@ -590,7 +622,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             try {
-                val downloaded = imageDownloader.download(taskId, image) { done, total ->
+                val downloaded = imageDownloader.download(taskId, image, info.platform) { done, total ->
                     updateTask(taskId, persist = false) {
                         it.copy(
                             downloadedBytes = done,
@@ -599,10 +631,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 val fileName = info.imageFileName(image.index, downloaded.extension)
-                val result = if (publisher.findExistingImage(fileName)) {
+                val result = if (publisher.findExistingImage(fileName, info.platform)) {
                     PublishResult.AlreadyExists
                 } else {
-                    publisher.publishImageIfAbsent(downloaded.file, fileName, downloaded.mimeType)
+                    publisher.publishImageIfAbsent(
+                        downloaded.file,
+                        fileName,
+                        downloaded.mimeType,
+                        info.platform,
+                    )
                 }
                 imageDownloader.cleanup(taskId, image.index)
                 when (result) {
@@ -636,7 +673,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (failures.isEmpty()) {
             val message = when {
                 newlySaved == 0 -> "这 ${savedNames.size} 张图片已经全部在相册中，已跳过"
-                alreadyInAlbum == 0 -> "已保存 $newlySaved 张图片到相册 Pictures/Douyin"
+                alreadyInAlbum == 0 -> "已保存 $newlySaved 张图片到相册 Pictures/${info.platform.albumFolder}"
                 else -> "新保存 $newlySaved 张，$alreadyInAlbum 张相册中已存在"
             }
             updateTask(taskId) {
@@ -682,7 +719,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun cleanupLocal(videoId: String) {
-        if (!videoId.all(Char::isDigit)) return
+        if (videoId.isBlank() || '/' in videoId || '\\' in videoId) return
         downloadDir.listFiles()?.forEach { file ->
             if (file.name == "$videoId.part" ||
                 file.name == "$videoId.part.json" ||

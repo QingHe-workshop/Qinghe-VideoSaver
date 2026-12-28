@@ -68,6 +68,7 @@ class TaskStore(private val file: File) {
         put("savedNames", JSONArray(task.savedNames))
         put("completedItems", task.completedItems)
         put("totalItems", task.totalItems)
+        put("platform", task.platform.name)
     }
 
     private fun decodeTask(json: JSONObject): DownloadTask {
@@ -125,6 +126,8 @@ class TaskStore(private val file: File) {
             savedNames = savedNames,
             completedItems = json.optInt("completedItems", 0),
             totalItems = json.optInt("totalItems", 0),
+            platform = runCatching { SourcePlatform.valueOf(json.optString("platform", "DOUYIN")) }
+                .getOrDefault(SourcePlatform.DOUYIN),
         )
     }
 

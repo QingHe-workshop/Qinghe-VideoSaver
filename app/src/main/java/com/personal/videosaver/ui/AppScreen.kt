@@ -100,7 +100,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.personal.videosaver.AppViewModel
 import com.personal.videosaver.R
-import com.personal.videosaver.data.DouyinRepository
 import com.personal.videosaver.data.DownloadTask
 import com.personal.videosaver.data.MediaType
 import com.personal.videosaver.data.TaskStatus
@@ -204,7 +203,7 @@ fun AppScreen(viewModel: AppViewModel) {
                 text = {
                     Text(
                         if (task.mediaType == MediaType.IMAGES && task.status == TaskStatus.COMPLETED) {
-                            "只会删除下载队列里的这条记录，相册 Pictures/Douyin 中已经保存的图片不会被删除。"
+                            "只会删除下载队列里的这条记录，相册 Pictures/${task.platform.albumFolder} 中已经保存的图片不会被删除。"
                         } else {
                             "只会删除下载队列里的这条记录及未完成的临时文件，相册中已经保存的文件不会被删除。"
                         },
@@ -355,7 +354,7 @@ private fun InputCard(
                         maxLines = 7,
                         placeholder = {
                             Text(
-                                "粘贴抖音链接或分享文案，支持多条",
+                                "粘贴抖音或小红书链接/分享文案，支持多条",
                                 color = palette.outline,
                                 fontSize = 14.sp,
                                 lineHeight = 22.sp,
@@ -727,7 +726,7 @@ private fun TaskCard(
                 }
             }
             Text(
-                "仅保存选中的图片到 Pictures/Douyin",
+                "仅保存选中的图片到 Pictures/${task.platform.albumFolder}",
                 color = palette.outline,
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
@@ -854,7 +853,7 @@ private fun TaskCard(
                 )
                 Spacer(Modifier.width(7.dp))
                 Text(
-                    "正在写入相册 Movies/Douyin…",
+                    "正在写入相册 Movies/${task.platform.albumFolder}…",
                     color = palette.tertiary,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -1027,11 +1026,11 @@ private fun ImageSelectionGrid(
                 rowImages.forEach { image ->
                     val selected = image.index in task.selectedImageIndices
                     val tileShape = RoundedCornerShape(14.dp)
-                    val previewRequest = remember(image.previewUrl) {
+                    val previewRequest = remember(image.previewUrl, task.platform) {
                         ImageRequest.Builder(context)
                             .data(image.previewUrl)
-                            .addHeader("User-Agent", DouyinRepository.USER_AGENT)
-                            .addHeader("Referer", "https://www.douyin.com/")
+                            .addHeader("User-Agent", task.platform.userAgent)
+                            .addHeader("Referer", task.platform.referer)
                             .build()
                     }
                     Box(

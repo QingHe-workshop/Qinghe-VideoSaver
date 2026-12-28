@@ -14,8 +14,8 @@ sealed interface PublishResult {
 }
 
 /**
- * Publishes finished downloads to public albums on Android 10+:
- * videos -> Movies/Douyin, gallery images -> Pictures/Douyin.
+ * Publishes finished downloads to platform-specific public albums on Android 10+:
+ * videos -> Movies/<platform>, gallery images -> Pictures/<platform>.
  */
 class MediaStorePublisher(private val context: Context) {
     private val videoCollection: Uri =
@@ -23,11 +23,15 @@ class MediaStorePublisher(private val context: Context) {
     private val imageCollection: Uri =
         MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
-    fun findExistingVideo(displayName: String): Boolean =
-        findExisting(videoCollection, VIDEO_ALBUM_RELATIVE_PATH, displayName)
+    fun findExistingVideo(
+        displayName: String,
+        platform: SourcePlatform = SourcePlatform.DOUYIN,
+    ): Boolean = findExisting(videoCollection, videoAlbumPath(platform), displayName)
 
-    fun findExistingImage(displayName: String): Boolean =
-        findExisting(imageCollection, IMAGE_ALBUM_RELATIVE_PATH, displayName)
+    fun findExistingImage(
+        displayName: String,
+        platform: SourcePlatform = SourcePlatform.DOUYIN,
+    ): Boolean = findExisting(imageCollection, imageAlbumPath(platform), displayName)
 
     private fun findExisting(collection: Uri, relativePath: String, displayName: String): Boolean {
         val projection = arrayOf(
@@ -59,12 +63,21 @@ class MediaStorePublisher(private val context: Context) {
         }
     }
 
-    fun publishVideoIfAbsent(file: File, displayName: String): PublishResult {
-        return publish(videoCollection, VIDEO_ALBUM_RELATIVE_PATH, file, displayName, "video/mp4")
+    fun publishVideoIfAbsent(
+        file: File,
+        displayName: String,
+        platform: SourcePlatform = SourcePlatform.DOUYIN,
+    ): PublishResult {
+        return publish(videoCollection, videoAlbumPath(platform), file, displayName, "video/mp4")
     }
 
-    fun publishImageIfAbsent(file: File, displayName: String, mimeType: String): PublishResult {
-        return publish(imageCollection, IMAGE_ALBUM_RELATIVE_PATH, file, displayName, mimeType)
+    fun publishImageIfAbsent(
+        file: File,
+        displayName: String,
+        mimeType: String,
+        platform: SourcePlatform = SourcePlatform.DOUYIN,
+    ): PublishResult {
+        return publish(imageCollection, imageAlbumPath(platform), file, displayName, mimeType)
     }
 
     private fun publish(
@@ -124,5 +137,11 @@ class MediaStorePublisher(private val context: Context) {
     companion object {
         val VIDEO_ALBUM_RELATIVE_PATH: String = Environment.DIRECTORY_MOVIES + "/Douyin/"
         val IMAGE_ALBUM_RELATIVE_PATH: String = Environment.DIRECTORY_PICTURES + "/Douyin/"
+
+        fun videoAlbumPath(platform: SourcePlatform): String =
+            Environment.DIRECTORY_MOVIES + "/" + platform.albumFolder + "/"
+
+        fun imageAlbumPath(platform: SourcePlatform): String =
+            Environment.DIRECTORY_PICTURES + "/" + platform.albumFolder + "/"
     }
 }

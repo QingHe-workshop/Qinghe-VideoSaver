@@ -1,8 +1,34 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val signingProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.isFile) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun signingSetting(envName: String, propertyName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: signingProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingSetting("VIDEOSAVER_KEYSTORE_PATH", "storeFile")?.let { path ->
+    val file = File(path)
+    if (file.isAbsolute) file else rootProject.file(path)
+}
+val releaseStorePassword = signingSetting("VIDEOSAVER_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingSetting("VIDEOSAVER_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingSetting("VIDEOSAVER_KEY_PASSWORD", "keyPassword")
+val releaseSigningConfigured =
+    releaseStoreFile?.isFile == true &&
+        releaseStorePassword != null &&
+        releaseKeyAlias != null &&
+        releaseKeyPassword != null
 
 android {
     namespace = "com.personal.videosaver"
@@ -12,17 +38,30 @@ android {
         applicationId = "com.personal.videosaver"
         minSdk = 29
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.2.1"
+        versionCode = 10
+        versionName = "1.3.0"
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            // Personal sideload build: shrink and sign with the local debug key. Never reuse
-            // this signing arrangement for a store release.
+            // Prefer the synced release signing key. When it is absent (for example on a
+            // fresh checkout without local signing material), keep personal sideload builds
+            // working with the debug key.
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

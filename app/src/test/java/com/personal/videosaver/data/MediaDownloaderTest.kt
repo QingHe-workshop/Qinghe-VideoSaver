@@ -93,6 +93,27 @@ class MediaDownloaderTest {
     }
 
     @Test
+    fun xiaohongshuVideoUsesPlatformHeaders() = runBlocking {
+        val video = sampleVideo()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "video/mp4")
+                .setBody(Buffer().write(video)),
+        )
+        val xhsInfo = info(server.url("/xhs.mp4").toString()).copy(
+            platform = SourcePlatform.XIAOHONGSHU,
+        )
+
+        downloader().download(xhsInfo) { _, _ -> }
+
+        val request = server.takeRequest()
+        assertEquals("https://www.xiaohongshu.com/", request.getHeader("Referer"))
+        assertEquals("https://www.xiaohongshu.com", request.getHeader("Origin"))
+        assertEquals(SourcePlatform.XIAOHONGSHU.userAgent, request.getHeader("User-Agent"))
+    }
+
+    @Test
     fun resumesOnlyAfterMatching206WithValidator() = runBlocking {
         val video = sampleVideo()
         val url = server.url("/video.mp4").toString()
