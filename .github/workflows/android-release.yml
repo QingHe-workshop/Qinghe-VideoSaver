@@ -50,7 +50,9 @@ jobs:
           VIDEOSAVER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           VIDEOSAVER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           VIDEOSAVER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest testReleaseUnitTest lintDebug lintRelease assembleRelease
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest testReleaseUnitTest lintDebug lintRelease assembleRelease
 
       - name: Verify APK signer matches baseline
         run: |
