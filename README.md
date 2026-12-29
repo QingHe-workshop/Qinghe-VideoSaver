@@ -5,15 +5,15 @@
 <h1 align="center">青禾视频下载助手 · VideoSaver</h1>
 
 <p align="center">
-  <a href="https://fengshaw1.github.io/VideoSaver/">下载与使用说明</a> ·
-  <a href="https://github.com/fengshaw1/VideoSaver/releases/download/v1.2.1/VideoSaver-v1.2.1.apk">下载 v1.2.1 APK</a> ·
-  <a href="https://github.com/fengshaw1/VideoSaver/releases">所有版本</a>
+  <a href="https://fengshaw1.github.io/Qinghe-VideoSaver/">下载与使用说明</a> ·
+  <a href="https://github.com/fengshaw1/Qinghe-VideoSaver/releases/download/v1.3.0/VideoSaver-v1.3.0.apk">下载 v1.3.0 APK</a> ·
+  <a href="https://github.com/fengshaw1/Qinghe-VideoSaver/releases">所有版本</a>
 </p>
 
 复制抖音或小红书分享链接/整段文案，批量保存公开视频，或从图文作品中逐张挑选照片。应用使用 Kotlin、Jetpack Compose 和 Material 3 开发，支持 Android 10 及以上版本，无需登录。
 
 > [!IMPORTANT]
-> **已安装 v1.2.0 的用户可直接升级到 v1.2.1，无需卸载。** 应用更名为「青禾视频下载助手」，签名和包名保持不变，下载队列和选图记录会保留。
+> **已安装 v1.2.0 或 v1.2.1 的用户可直接升级到 v1.3.0，无需卸载。** 签名和包名保持不变，下载队列和选图记录会保留。
 >
 > **v1.1.5 及更早版本签名不同，无法直接覆盖安装。** 请先完成未保存的任务，另存需要保留的链接，再卸载旧版并安装新版。卸载会清空应用内的队列记录、选图状态和临时文件，已保存到系统相册的视频和图片会保留。
 
@@ -25,11 +25,11 @@
 
 ## 安装
 
-1. 在 Android 10（API 29）或更高版本的手机上打开 [v1.2.1 发布页](https://github.com/fengshaw1/VideoSaver/releases/tag/v1.2.1)，下载 `VideoSaver-v1.2.1.apk`（约 2.6 MB）。
+1. 在 Android 10（API 29）或更高版本的手机上打开 [v1.3.0 发布页](https://github.com/fengshaw1/Qinghe-VideoSaver/releases/tag/v1.3.0)，下载 `VideoSaver-v1.3.0.apk`（约 2.6 MB）。
 2. 打开 APK。若系统询问，允许当前浏览器或文件管理器安装此应用，然后确认安装。
 3. 打开「青禾视频下载助手」。新版采用双叶图标和青绿色界面，随系统切换浅色与深色。
 
-当前源码版本为 `1.3.0`（`versionCode` 为 10），支持抖音和小红书解析，可通过本地签名或 GitHub Actions 构建。此前公开的 `v1.2.1`（`versionCode` 为 9）APK 的 SHA-256 为 `1955d91527486b6e38a3e7feecb6d4efcdb235559097759a3e50d922c74f9551`。
+当前版本 `v1.3.0`（`versionCode` 为 10）支持抖音和小红书解析，APK 的 SHA-256 为 `0306b2319a54e6cee62f2fc0943b6ef90cfd6da84bf81629c2c8dd0f48ebf696`。此前公开的 `v1.2.1`（`versionCode` 为 9）APK 的 SHA-256 为 `1955d91527486b6e38a3e7feecb6d4efcdb235559097759a3e50d922c74f9551`。
 
 ## 使用
 

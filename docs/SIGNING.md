@@ -71,12 +71,12 @@ Gradle 的查找顺序：
 
 ```bash
 base64 -w0 signing/videosaver-release.jks > keystore.b64
-gh secret set ANDROID_KEYSTORE_BASE64 --repo fengshaw1/VideoSaver < keystore.b64
+gh secret set ANDROID_KEYSTORE_BASE64 --repo fengshaw1/Qinghe-VideoSaver < keystore.b64
 rm keystore.b64
-printf '%s' '你的密钥库密码' | gh secret set ANDROID_KEYSTORE_PASSWORD --repo fengshaw1/VideoSaver
-printf '%s' 'androiddebugkey' | gh secret set ANDROID_KEY_ALIAS --repo fengshaw1/VideoSaver
-printf '%s' '你的密钥密码' | gh secret set ANDROID_KEY_PASSWORD --repo fengshaw1/VideoSaver
-gh secret list --repo fengshaw1/VideoSaver
+printf '%s' '你的密钥库密码' | gh secret set ANDROID_KEYSTORE_PASSWORD --repo fengshaw1/Qinghe-VideoSaver
+printf '%s' 'androiddebugkey' | gh secret set ANDROID_KEY_ALIAS --repo fengshaw1/Qinghe-VideoSaver
+printf '%s' '你的密钥密码' | gh secret set ANDROID_KEY_PASSWORD --repo fengshaw1/Qinghe-VideoSaver
+gh secret list --repo fengshaw1/Qinghe-VideoSaver
 ```
 
 > 提示：多人协作时，建议把生产发布流程放到 GitHub Environment（例如 `release`）并设置 Required reviewers，避免任意分支/工作流修改就能使用签名密钥。
